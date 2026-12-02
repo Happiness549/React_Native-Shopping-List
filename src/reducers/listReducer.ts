@@ -1,4 +1,5 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
+import type { RootState } from '../store';
 
 export interface List{
     name: string;
@@ -24,7 +25,24 @@ export const addList = createAsyncThunk(
        
     }
      
-)
+);
+
+// Helper: grabs logged-in user from Redux auth state to build a unique key
+const getUserStorageKey =  (getState: () => RootState): string => {
+  const user = getState().user.user; 
+  if (!user) throw new Error("User not logged in");
+  return `shoppingList_${user.id}`; // e.g., "shoppingList_user123"
+};
+
+
+// export const fetchItems = createAsyncThunk(
+//   'shopping/fetchItems',
+//   async (_, { getState }) => {
+//     const key = getUserStorageKey(getState);
+//     const savedData = localStorage.getItem(key);
+//     return savedData ? JSON.parse(savedData) : [];
+//   }
+// );
  
 const listSlice = createSlice({
     name: 'list',

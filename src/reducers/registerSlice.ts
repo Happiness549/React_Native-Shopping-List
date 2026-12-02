@@ -1,5 +1,6 @@
+import { RootState } from '@/store';
 import {createSlice, createAsyncThunk,type PayloadAction} from '@reduxjs/toolkit'
-
+import {getUser, saveUser, removeUser} from '../utils/localStorage'
 
 export interface UserData{
     id: number;
@@ -41,23 +42,26 @@ const initialState: AuthState = {
     
 }
 
-export const AuthRegistration = createAsyncThunk('auth/registration',
-    async(newUser: Omit<UserData, "id">) =>{
-        const response = await fetch('http://localhost:3000/users',{
-            method: "POST",
-            headers: { 
-                'Content-Type': 'application/json' },
-            body: JSON.stringify(newUser),
-        });
-        if(!response.ok){
-            throw new Error("failed to add list")
-        }
 
-        const userData = await response.json();
-        return userData;
-        
+
+export const AuthRegistration = createAsyncThunk(
+  'auth/registration',
+  async (newUser: Omit<UserData, 'id'>) => {
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+
+    if (users.some((user: UserData) => user.email === newUser.email)) {
+      throw new Error('User already exists');
     }
+
+   const createdUser = { ...newUser, id: Date.now() };
+    localStorage.setItem('users', JSON.stringify([...users, createdUser]));
+    saveUser({ user: createdUser });
+
+    return createdUser;
+  }
 );
+
+
 
 const signUpSlice = createSlice({
     name: "users",
