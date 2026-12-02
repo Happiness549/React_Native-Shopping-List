@@ -1,20 +1,13 @@
 import {configureStore} from '@reduxjs/toolkit'
 import {type TypedUseSelectorHook, useSelector } from 'react-redux'
-import listReducer from './reducers/listReducer'
-import SignupReducer from './reducers/registerSlice'
-import LoginReducer from './reducers/loginSlice'
+import listItmeReducer from './reducers/listItemReducer'
+
 
 
 
 const store = configureStore({
     reducer: {
-        list: listReducer,
-        user: SignupReducer,
-        login: LoginReducer,
-        
-
-
-
+        listItems: listItmeReducer,
     },
      
 })
