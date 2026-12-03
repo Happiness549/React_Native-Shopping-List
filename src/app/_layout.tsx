@@ -1,9 +1,13 @@
-import { Stack } from "expo-router";
-import store from '../store'
-import { Provider } from "react-redux";
+import { Stack } from 'expo-router';
+import store from '../store';
+import { Provider } from 'react-redux';
 
 export default function RootLayout() {
-  <Provider store={store}>
-  return <Stack />;
-  </Provider>
+  return (
+    <Provider store={store}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+      </Stack>
+    </Provider>
+  );
 }
