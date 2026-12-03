@@ -1,25 +1,50 @@
 
-import {addList,fetchList,updateList,deleteList} from '../reducers/listItemReducer';
+import {
+    View,
+    Text,
+    TextInput,
+    Pressable,
+    FlatList,
+    StyleSheet,
+    Alert,
+    ActivityIndicator
+} from 'react-native';
+
+import {
+    addList,
+    fetchList,
+    updateList,
+    deleteList
+} from '../reducers/listItemReducer';
 
 import type { ListItem } from '../reducers/listItemReducer';
+
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '../store';
 import { useEffect, useState } from 'react';
 
-import {View,Text,TextInput,Pressable,FlatList,StyleSheet,Alert,ActivityIndicator} from 'react-native';
-
 export default function Home() {
     const dispatch = useDispatch<AppDispatch>();
-    const { list, loading, error } = useSelector((state: RootState) => state.listItems);
+
+    const { list, loading, error } = useSelector(
+        (state: RootState) => state.listItems
+    );
+
     const [formVisible, setFormVisible] = useState(false);
     const [name, setName] = useState('');
     const [qty, setQty] = useState('1');
     const [editingItem, setEditingItem] = useState<ListItem | null>(null);
+    const [search, setSearch] = useState('');
 
     // FETCH ITEMS
     useEffect(() => {
         dispatch(fetchList());
     }, [dispatch]);
+
+    // SEARCH ITEMS
+    const filteredList = list.filter((item) =>
+        item.name.toLowerCase().includes(search.trim().toLowerCase())
+    );
 
     // OPEN ADD FORM
     const openAddForm = () => {
@@ -72,35 +97,18 @@ export default function Home() {
             setQty('1');
             setEditingItem(null);
             setFormVisible(false);
-
         } catch {
             Alert.alert('Error', 'Unable to save item.');
         }
     };
 
     // DELETE
-    const handleDelete = (id: number) => {
-        Alert.alert(
-            'Delete Item',
-            'Are you sure you want to delete this item?',
-            [
-                {
-                    text: 'Cancel',
-                    style: 'cancel'
-                },
-                {
-                    text: 'Delete',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await dispatch(deleteList(id)).unwrap();
-                        } catch {
-                            Alert.alert('Error', 'Unable to delete item.');
-                        }
-                    }
-                }
-            ]
-        );
+    const handleDelete = async (id: number) => {
+        try {
+            await dispatch(deleteList(id)).unwrap();
+        } catch {
+            Alert.alert('Error', 'Unable to delete item.');
+        }
     };
 
     // MARK AS PURCHASED
@@ -221,6 +229,15 @@ export default function Home() {
                 </View>
             )}
 
+            {/* SEARCH */}
+            <TextInput
+                style={styles.searchInput}
+                placeholder="Search items..."
+                value={search}
+                onChangeText={setSearch}
+                autoCapitalize="none"
+            />
+
             {/* ITEM LIST */}
             <Text style={styles.sectionTitle}>My Items</Text>
 
@@ -229,13 +246,15 @@ export default function Home() {
                     size="large"
                     color="#7545C8"
                 />
-            ) : list.length === 0 ? (
+            ) : filteredList.length === 0 ? (
                 <Text style={styles.emptyText}>
-                    Your shopping list is empty. Add your first item!
+                    {search.trim()
+                        ? 'No matching items found.'
+                        : 'Your shopping list is empty. Add your first item!'}
                 </Text>
             ) : (
                 <FlatList
-                    data={list}
+                    data={filteredList}
                     keyExtractor={(item) => item.id.toString()}
                     contentContainerStyle={styles.listContent}
                     renderItem={({ item }) => (
@@ -377,6 +396,16 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         padding: 13,
         marginBottom: 12,
+        fontSize: 15,
+        color: '#333'
+    },
+    searchInput: {
+        backgroundColor: '#FFF',
+        borderWidth: 1,
+        borderColor: '#DDD',
+        borderRadius: 10,
+        padding: 13,
+        marginBottom: 20,
         fontSize: 15,
         color: '#333'
     },
