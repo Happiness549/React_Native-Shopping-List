@@ -1,10 +1,11 @@
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import type { RootState } from '../store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface ListItem {
     name: string;
     Qty: number;
+    purchased: boolean;
     id: number;
 }
 
@@ -26,16 +27,15 @@ const STORAGE_KEY = 'list';
 export const addList = createAsyncThunk(
     'list/addItem',
     async (newItem: Omit<ListItem, 'id'>) => {
-        const list: ListItem[] = JSON.parse(
-            localStorage.getItem(STORAGE_KEY) || '[]'
-        );
+        const data = await AsyncStorage.getItem(STORAGE_KEY);
+        const list: ListItem[] = data ? JSON.parse(data) : [];
 
-        const createdItem = {
+        const createdItem: ListItem = {
             ...newItem,
             id: Date.now()
         };
 
-        localStorage.setItem(
+        await AsyncStorage.setItem(
             STORAGE_KEY,
             JSON.stringify([...list, createdItem])
         );
@@ -48,9 +48,8 @@ export const addList = createAsyncThunk(
 export const fetchList = createAsyncThunk(
     'list/fetchList',
     async () => {
-        const list: ListItem[] = JSON.parse(
-            localStorage.getItem(STORAGE_KEY) || '[]'
-        );
+        const data = await AsyncStorage.getItem(STORAGE_KEY);
+        const list: ListItem[] = data ? JSON.parse(data) : [];
 
         return list;
     }
@@ -60,15 +59,17 @@ export const fetchList = createAsyncThunk(
 export const updateList = createAsyncThunk(
     'list/updateItem',
     async (updatedItem: ListItem) => {
-        const list: ListItem[] = JSON.parse(
-            localStorage.getItem(STORAGE_KEY) || '[]'
-        );
+        const data = await AsyncStorage.getItem(STORAGE_KEY);
+        const list: ListItem[] = data ? JSON.parse(data) : [];
 
         const updatedList = list.map((item) =>
             item.id === updatedItem.id ? updatedItem : item
         );
 
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+        await AsyncStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(updatedList)
+        );
 
         return updatedItem;
     }
@@ -78,36 +79,65 @@ export const updateList = createAsyncThunk(
 export const deleteList = createAsyncThunk(
     'list/deleteItem',
     async (id: number) => {
-        const list: ListItem[] = JSON.parse(
-            localStorage.getItem(STORAGE_KEY) || '[]'
-        );
+        const data = await AsyncStorage.getItem(STORAGE_KEY);
+        const list: ListItem[] = data ? JSON.parse(data) : [];
 
         const updatedList = list.filter((item) => item.id !== id);
 
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+        await AsyncStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(updatedList)
+        );
 
         return id;
     }
 );
 
+// SLICE
 const listSlice = createSlice({
     name: 'list',
     initialState,
     reducers: {},
+
     extraReducers: (builder) => {
         builder
+
             // ADD
+            .addCase(addList.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
             .addCase(addList.fulfilled, (state, action) => {
+                state.loading = false;
                 state.list.push(action.payload);
+            })
+            .addCase(addList.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message || 'Failed to add item';
             })
 
             // FETCH
+            .addCase(fetchList.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
             .addCase(fetchList.fulfilled, (state, action) => {
+                state.loading = false;
                 state.list = action.payload;
+            })
+            .addCase(fetchList.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message || 'Failed to fetch items';
             })
 
             // UPDATE
+            .addCase(updateList.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
             .addCase(updateList.fulfilled, (state, action) => {
+                state.loading = false;
+
                 const index = state.list.findIndex(
                     (item) => item.id === action.payload.id
                 );
@@ -116,14 +146,29 @@ const listSlice = createSlice({
                     state.list[index] = action.payload;
                 }
             })
+            .addCase(updateList.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message || 'Failed to update item';
+            })
 
             // DELETE
+            .addCase(deleteList.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
             .addCase(deleteList.fulfilled, (state, action) => {
+                state.loading = false;
+
                 state.list = state.list.filter(
                     (item) => item.id !== action.payload
                 );
+            })
+            .addCase(deleteList.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message || 'Failed to delete item';
             });
     }
 });
 
 export default listSlice.reducer;
+
